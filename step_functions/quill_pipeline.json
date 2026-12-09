@@ -30,7 +30,7 @@
       "Type": "Task",
       "Resource": "arn:aws:states:::sns:publish",
       "Parameters": {
-        "TopicArn": "REPLACE_WITH_SNS_TOPIC_ARN",
+        "TopicArn": "arn:aws:sns:eu-north-1:************:quill-pipeline-alerts",
         "Subject": "Quillstone pipeline succeeded",
         "Message": "Bronze, Silver and Gold all completed successfully."
       },
@@ -40,7 +40,7 @@
       "Type": "Task",
       "Resource": "arn:aws:states:::sns:publish",
       "Parameters": {
-        "TopicArn": "REPLACE_WITH_SNS_TOPIC_ARN",
+        "TopicArn": "arn:aws:sns:eu-north-1:************:quill-pipeline-alerts",
         "Subject": "Quillstone pipeline FAILED",
         "Message.$": "States.Format('A step failed. Execution: {}', $$.Execution.Id)"
       },
