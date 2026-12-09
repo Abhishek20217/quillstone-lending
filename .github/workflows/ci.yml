@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Lambda and generator compile
+        run: python -m py_compile lambda/file_check.py data/generate_data.py
+
+      - name: Validate Step Functions definition
+        run: python scripts/check_json.py step_functions/quill_pipeline.json
+
+      - name: Validate notebooks
+        run: python scripts/check_notebooks.py notebooks
+
+      - name: Generate sample data and check row counts
+        run: |
+          mkdir -p /tmp/quill_data
+          cd /tmp/quill_data
+          python "$GITHUB_WORKSPACE/data/generate_data.py"
+          python "$GITHUB_WORKSPACE/scripts/check_data.py" /tmp/quill_data
