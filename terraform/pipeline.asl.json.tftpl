@@ -1,0 +1,55 @@
+{
+  "Comment": "Quillstone lending pipeline: Bronze, Silver, Gold",
+  "StartAt": "Bronze",
+  "States": {
+    "Bronze": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": { "JobName": "quill_bronze_nb" },
+      "ResultPath": null,
+      "Next": "Silver",
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure" } ]
+    },
+    "Silver": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": { "JobName": "quill_silver_nb" },
+      "ResultPath": null,
+      "Next": "Gold",
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure" } ]
+    },
+    "Gold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": { "JobName": "quill_gold_nb" },
+      "ResultPath": null,
+      "Next": "NotifySuccess",
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure" } ]
+    },
+    "NotifySuccess": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${topic_arn}",
+        "Subject": "Quillstone pipeline succeeded",
+        "Message": "Bronze, Silver and Gold all completed successfully."
+      },
+      "End": true
+    },
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${topic_arn}",
+        "Subject": "Quillstone pipeline FAILED",
+        "Message.$": "States.Format('A step failed. Execution: {}', $$.Execution.Id)"
+      },
+      "Next": "PipelineFailed"
+    },
+    "PipelineFailed": {
+      "Type": "Fail",
+      "Error": "PipelineFailed",
+      "Cause": "A Glue job failed. See the execution history."
+    }
+  }
+}
