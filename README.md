@@ -135,6 +135,7 @@ A GitHub Actions workflow runs on every push. It checks that the Lambda and data
 ## Repository structure
 ```
 .github/workflows/   CI workflow
+airflow/             Airflow DAG that runs the Glue jobs
 data/                data generator
 lambda/              file validation Lambda
 notebooks/           Bronze, Silver and Gold Glue notebooks
