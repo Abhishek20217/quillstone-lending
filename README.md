@@ -20,6 +20,7 @@ A lender with 2,000 loans receives monthly files with each loan's balance, days 
 5. A CloudWatch alarm watches for failed executions.
 
 ![S3 layout](screenshots/06-s3-layout.png)
+
 ![Landing](screenshots/landing.png)
 
 ## Lambda file validation
@@ -28,8 +29,11 @@ A lender with 2,000 loans receives monthly files with each loan's balance, days 
 - Moves valid files to `bronze/changes/` and everything else to `rejected/`.
 
 ![Lambda code](screenshots/lambda_function.png)
+
 ![S3 trigger](screenshots/lambda_with_s3_triggers.png)
+
 ![Lambda logs](screenshots/cloudwatch.png)
+
 ![Bronze changes](screenshots/bronze-changes-7-files.png)
 
 ## Bronze
@@ -38,7 +42,9 @@ A lender with 2,000 loans receives monthly files with each loan's balance, days 
 - Counts: 2,000 loans, 1,800 customers, 11,091 repayments, 14,330 loan changes.
 
 ![Bronze load](screenshots/1.bronze.png)
+
 ![Bronze changes load](screenshots/2.Bronze.png)
+
 ![Rows per source file](screenshots/3.Bronze.png)
 
 ## Silver
@@ -49,27 +55,38 @@ A lender with 2,000 loans receives monthly files with each loan's balance, days 
 - Builds `loan_history` as an SCD Type 2 table with `valid_from`, `valid_to` and `is_current`. A new row is written only when balance, days past due or status changes.
 
 ![Typing](screenshots/1.Silver.png)
+
 ![Validation rules](screenshots/5.Silver.png)
+
 ![Valid and rejected counts](screenshots/6.Silver.png)
+
 ![Loan history code](screenshots/7.Silver.png)
+
 ![Loan history output](screenshots/8.Silver.png)
+
 ![History and quarantine counts](screenshots/9.Silver.png)
 
 ## Gold
 - `dim_loan`: loan and customer attributes plus a loss-given-default rate by product (Personal 0.65, Auto 0.40, Home improvement 0.55).
 - `fact_loan_month_end`: one row per loan per month-end (7 x 2,000 = 14,000), with arrears bucket, probability of default and expected loss.
-- Arrears buckets: CURRENT, 1-30, 31-60, 61-90, 90+. Default rates by bucket: 1%, 5%, 20%, 45%, 100%.
+- Arrears buckets: CURRENT, 1-30, 31-60, 61-90, 90+. Assumed default rates by bucket: 1%, 5%, 20%, 45%, 100%.
 - Expected loss = outstanding balance x probability of default x loss given default.
 - `fact_roll_rate`: movement of loans between buckets from one month to the next.
 - `fact_repayments_monthly`: payments and amount collected by month and product.
 - `agg_portfolio_monthly`: balance, balance over 30 days past due, expected loss and collections by month.
 
 ![dim_loan](screenshots/1.Gold.png)
+
 ![Month-end fact](screenshots/3.Gold.png)
+
 ![Month-end counts](screenshots/4.Gold.png)
+
 ![Roll rate](screenshots/5.Gold.png)
+
 ![Roll rate output](screenshots/6.Gold.png)
+
 ![Repayments](screenshots/7.Gold.png)
+
 ![Portfolio aggregate](screenshots/9.Gold.png)
 
 ## Results
@@ -82,6 +99,7 @@ Athena query on `agg_portfolio_monthly`:
 - Monthly collections were about 683k to 703k from June to November.
 
 ![Athena results](screenshots/07-athena-results.png)
+
 ![Arrears buckets, Nov 2026](screenshots/12.Gold.png)
 
 ## Orchestration and alerting
@@ -91,16 +109,22 @@ Athena query on `agg_portfolio_monthly`:
 - An Airflow DAG runs the same three stages as a second orchestration option.
 
 ![Glue jobs](screenshots/01-glue-jobs.png)
+
 ![Pipeline success](screenshots/02-step-functions-success.png)
+
 ![Pipeline failure path](screenshots/failed_pipeline.png)
+
 ![Failure email](screenshots/pipeline_failure_email_alert.jpeg)
+
 ![CloudWatch alarm](screenshots/05-cloudwatch-alarm.png)
+
 ![Airflow run](screenshots/airflow.png)
 
 ## Terraform
-Terraform manages the Step Functions state machine, its IAM role and policy, the SNS topic and email subscription, and the CloudWatch alarm. Existing resources were imported, and `terraform plan` reports no changes.
+Terraform manages the Step Functions state machine, its IAM role and policy, the SNS topic and email subscription, and a CloudWatch alarm. `terraform plan` reports no changes against the deployed resources.
 
 ![Terraform state](screenshots/terraform-1-plan-and-state.png)
+
 ![Run from the Terraform-managed pipeline](screenshots/terraform-2-pipeline-run.png)
 
 ## CI
@@ -121,4 +145,4 @@ terraform/           infrastructure code
 
 ## Notes
 - AWS resources were removed after the run to stop costs. The screenshots show the completed run.
-- Terraform covers the orchestration and alerting resources only. S3, Lambda and the Glue jobs were created in the console.
+- Terraform covers the orchestration and alerting resources only. S3, Lambda and Glue are not managed by it.
